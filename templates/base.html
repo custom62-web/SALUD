@@ -1,0 +1,40 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Cuidados{% endblock %} · Cuidados</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  {% if user.is_authenticated %}
+  <div class="app-frame">
+    <aside class="sidebar">
+      <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">c</span><span>cuidados<span class="brand-dot">.</span></span></a>
+      <div class="sidebar-caption">RESIDENCIAL</div>
+      <div class="residence-chip"><span class="residence-avatar">{{ request.active_residence.name|default:'R'|slice:':1'|upper }}</span><span class="residence-name">{{ request.active_residence.name|default:'Sin residencial' }}</span></div>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}"><span class="nav-icon">⌂</span>Resumen</a>
+        <a class="nav-link {% if 'patient' in request.resolver_match.url_name %}active{% endif %}" href="{% url 'patient_list' %}"><span class="nav-icon">♡</span>Pacientes</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-note"><span class="privacy-icon">✳</span><div><strong>Acceso cuidado</strong><small>Información visible solo para el equipo autorizado.</small></div></div>
+        {% if user.is_staff %}<a class="quiet-link" href="{% url 'admin:index' %}">Administración</a>{% endif %}
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Cerrar sesión</button></form>
+      </div>
+    </aside>
+    <main class="main-area">
+      <header class="topbar"><span class="eyebrow">GESTIÓN DE CUIDADOS</span><div class="user-pill"><span class="user-avatar">{{ user.first_name|default:user.username|slice:':1'|upper }}</span><span>{{ user.get_full_name|default:user.username }}</span></div></header>
+      <div class="page-content">
+        {% if messages %}<div class="messages">{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% block content %}{% endblock %}
+      </div>
+      <footer class="site-footer">Cuidados <span>·</span> Gestión segura del residencial</footer>
+    </main>
+  </div>
+  {% else %}
+    {% block public_content %}{% endblock %}
+  {% endif %}
+</body>
+</html>

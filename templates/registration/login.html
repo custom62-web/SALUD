@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Ingresar{% endblock %}
+{% block public_content %}
+<main class="login-screen">
+  <section class="login-card">
+    <a class="brand login-brand" href="{% url 'login' %}"><span class="brand-mark">c</span><span>cuidados<span class="brand-dot">.</span></span></a>
+    <span class="eyebrow">PORTAL DEL RESIDENCIAL</span>
+    <h1>Bienvenido/a</h1>
+    <p class="muted">Ingresa con tu usuario para acceder a las fichas del residencial.</p>
+    {% if form.errors %}<div class="form-error summary-error">El usuario o la contraseña no son correctos. Intenta nuevamente.</div>{% endif %}
+    <form method="post" class="stack-form">{% csrf_token %}
+      <label for="id_username">Usuario</label>{{ form.username }}
+      <label for="id_password">Contraseña</label>{{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button button-primary button-wide" type="submit">Ingresar al sistema <span>→</span></button>
+    </form>
+    <div class="login-footnote"><span>✳</span> Tus datos se muestran solo a usuarios habilitados.</div>
+  </section>
+  <div class="login-decoration"><div class="decor-orb orb-one"></div><div class="decor-orb orb-two"></div><div class="decor-copy"><span>UN LUGAR</span><strong>para cuidar<br>con confianza.</strong><small>Información clara para acompañar cada día.</small></div><div class="decor-leaf">✿</div></div>
+</main>
+{% endblock %}

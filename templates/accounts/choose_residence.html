@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% block title %}Elegir residencial{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">TU CUENTA</span><h1>Elige un residencial</h1><p class="muted">Selecciona el espacio de trabajo para esta sesión.</p></div></div>
+<div class="residence-options">{% for membership in memberships %}<form method="post" class="residence-option">{% csrf_token %}<input type="hidden" name="membership" value="{{ membership.pk }}"><button type="submit"><span class="residence-avatar large">{{ membership.residence.name|slice:':1'|upper }}</span><span><strong>{{ membership.residence.name }}</strong><small>{{ membership.get_role_display }}</small></span><span class="option-arrow">→</span></button></form>{% empty %}<div class="empty-state"><span class="empty-icon">⌂</span><h2>Tu cuenta aún no tiene un residencial asignado</h2><p>Solicita al administrador que te agregue al equipo de un residencial.</p></div>{% endfor %}</div>
+{% endblock %}
+{% block public_content %}{% endblock %}
