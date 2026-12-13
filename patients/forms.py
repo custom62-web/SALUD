@@ -4,6 +4,13 @@ from django.core.exceptions import ValidationError
 from .models import Assessment, Medication, NutritionPlan, Patient, PatientAttachment, ShiftNote
 
 
+class PatientDateInput(forms.DateInput):
+    def __init__(self):
+        super().__init__(format='%Y-%m-%d', attrs={
+            'type': 'date', 'lang': 'es-UY', 'class': 'patient-date',
+        })
+
+
 class PatientForm(forms.ModelForm):
     class Meta:
         model = Patient
@@ -13,8 +20,8 @@ class PatientForm(forms.ModelForm):
             'emergency_contact_phone', 'personal_history', 'allergies_and_alerts',
         ]
         widgets = {
-            'date_of_birth': forms.DateInput(attrs={'type': 'date'}),
-            'admission_date': forms.DateInput(attrs={'type': 'date'}),
+            'date_of_birth': PatientDateInput(),
+            'admission_date': PatientDateInput(),
             'personal_history': forms.Textarea(attrs={'rows': 4}),
             'allergies_and_alerts': forms.Textarea(attrs={'rows': 3}),
         }
