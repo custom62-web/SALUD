@@ -3,6 +3,7 @@ from pathlib import Path
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,12 +28,18 @@ def roles_required(*roles):
     return decorator
 
 
-def scoped_patient(request, patient_id):
-    return get_object_or_404(
-        Patient.objects.select_related('residence', 'created_by'),
+def scoped_patient(request, patient_id, *, editable=False):
+    patients = Patient.objects.all()
+    if editable and request.method == 'POST':
+        patients = patients.select_for_update()
+    patient = get_object_or_404(
+        patients,
         pk=patient_id,
         residence=request.active_residence,
     )
+    if editable and not patient.is_active:
+        raise PermissionDenied
+    return patient
 
 
 @residence_required
@@ -98,13 +105,14 @@ def patient_detail(request, patient_id):
         'assessments': patient.assessments.select_related('recorded_by').all(),
         'attachments': patient.attachments.select_related('uploaded_by').all(),
         'notes': patient.shift_notes.select_related('author').all()[:30],
-        'can_deactivate': request.active_membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN},
+        'can_manage_archive': request.active_membership.role in {Membership.Role.OWNER, Membership.Role.ADMIN},
     })
 
 
 @residence_required
+@transaction.atomic
 def patient_update(request, patient_id):
-    patient = scoped_patient(request, patient_id)
+    patient = scoped_patient(request, patient_id, editable=True)
     if request.method == 'POST':
         form = PatientForm(request.POST, instance=patient)
         if form.is_valid():
@@ -123,14 +131,28 @@ def patient_update(request, patient_id):
 @residence_required
 @roles_required(Membership.Role.OWNER, Membership.Role.ADMIN)
 @require_http_methods(['GET', 'POST'])
+@transaction.atomic
 def patient_deactivate(request, patient_id):
-    patient = scoped_patient(request, patient_id)
+    patient = scoped_patient(request, patient_id, editable=True)
     if request.method == 'POST':
         patient.is_active = False
         patient.save(update_fields=['is_active', 'updated_at'])
         messages.success(request, f'{patient.display_name} quedó fuera de la lista de pacientes activos. Su ficha se conserva.')
         return redirect('patient_list')
     return render(request, 'patients/patient_deactivate.html', {'patient': patient})
+
+
+@residence_required
+@roles_required(Membership.Role.OWNER, Membership.Role.ADMIN)
+@require_POST
+def patient_unarchive(request, patient_id):
+    restored = Patient.objects.filter(
+        pk=patient_id, residence=request.active_residence, is_active=False,
+    ).update(is_active=True, unarchived_on=timezone.localdate(), updated_at=timezone.now())
+    if not restored:
+        raise Http404
+    messages.success(request, 'La ficha se desarchivó y vuelve a estar activa.')
+    return redirect('patient_detail', patient_id=patient_id)
 
 
 RECORD_TYPES = {
@@ -144,8 +166,9 @@ RECORD_TYPES = {
 
 @residence_required
 @require_http_methods(['GET', 'POST'])
+@transaction.atomic
 def record_create(request, patient_id, record_type):
-    patient = scoped_patient(request, patient_id)
+    patient = scoped_patient(request, patient_id, editable=True)
     try:
         title, form_class, model, author_field = RECORD_TYPES[record_type]
     except KeyError as exc:
@@ -172,8 +195,9 @@ def record_create(request, patient_id, record_type):
 
 @residence_required
 @require_POST
+@transaction.atomic
 def medication_end(request, patient_id, medication_id):
-    patient = scoped_patient(request, patient_id)
+    patient = scoped_patient(request, patient_id, editable=True)
     medication = get_object_or_404(patient.medications, pk=medication_id, is_active=True)
     medication.is_active = False
     medication.ended_on = medication.ended_on or timezone.localdate()

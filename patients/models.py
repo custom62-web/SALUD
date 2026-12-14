@@ -20,6 +20,7 @@ class Patient(models.Model):
     personal_history = models.TextField('antecedentes personales', blank=True)
     allergies_and_alerts = models.TextField('alergias y alertas', blank=True)
     is_active = models.BooleanField('activo en el residencial', default=True)
+    unarchived_on = models.DateField('último desarchivado', null=True, editable=False)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='patients_created')
     created_at = models.DateTimeField('creado', auto_now_add=True)
     updated_at = models.DateTimeField('actualizado', auto_now=True)
